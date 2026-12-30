@@ -12,22 +12,42 @@
 
 \usepackage[english, russian]{babel}                % Настройки для русского языка как основного в тексте
 \babelfont{rm}{Times New Roman}                     % TMR в качестве базового roman-щрифта
+\babelfont{tt}[Scale=MatchLowercase]{Courier New}   % Моноширинный шрифт с кириллицей (в шрифте по умолчанию её нет)
 
 %%% Задаем стиль заголовков и подзаголовков в тексте %%%
 
 \setsecnumdepth{subsection} % Номера разделов считать до третьего уровня включительно, т.е. нумеруются только главы, секции, подсекции
-\renewcommand*{\chapterheadstart}{} % Переопределяем команду, задающую отступ над заголовком, чтобы отступа не было
-\renewcommand*{\printchaptername}{} % Переопределяем команду, печатающую слово "Глава", чтобы оно не печалось
-%\renewcommand*{\printchapternum}{} % То же самое для номера главы - тут не надо, номер главы оставляем
-\renewcommand*{\chapnumfont}{\normalfont\bfseries} % Меняем стиль шрифта для номера главы: нормальный размер, полужирный
-\renewcommand*{\afterchapternum}{\hspace{1em}} % Меняем разделитель между номером главы и названием
-\renewcommand*{\printchaptertitle}{\normalfont\bfseries\centering\MakeUppercase} % Меняем стиль написания для заголовка главы: нормальный размер, полужирный, центрированный, заглавными буквами
+\newlength{\gostindent}\setlength{\gostindent}{1.25cm} % Абзацный отступ для заголовков (внутри заголовков memoir обнуляет \parindent)
+\newcommand{\nohyph}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax} % Запрет переносов слов (заголовки, подписи)
+\newcommand{\headjustify}{\leftskip=0pt\rightskip=0pt plus 1fil\parfillskip=0pt plus 1fil\relax\nohyph} % Заголовок от левого поля без переносов (выравнивание по ширине без переносов растягивает пробелы)
+\makeatletter
+\newcommand*{\gost@chapnum}{} % Номер раздела; у структурных элементов (Введение, Заключение и т.д.) пустой
+\makechapterstyle{gost}{%
+    \renewcommand*{\chapterheadstart}{}% Без отступа над заголовком
+    \renewcommand*{\printchaptername}{}% Слово "Глава" не печатаем
+    \renewcommand*{\chapternamenum}{}%
+    \renewcommand*{\printchapternum}{\gdef\gost@chapnum{\thechapter}}%
+    \renewcommand*{\afterchapternum}{}%
+    \renewcommand*{\printchapternonum}{\gdef\gost@chapnum{}}%
+    \renewcommand*{\printchaptertitle}[1]{%
+        \ifx\gost@chapnum\@empty % Структурный элемент: по центру, прописными буквами
+            {\centering\nohyph\normalfont\bfseries\MakeUppercase{##1}\par}%
+        \else % Раздел основной части: с абзацного отступа, с прописной буквы, без переносов
+            {\headjustify\normalfont\bfseries\hspace*{\gostindent}\gost@chapnum\quad ##1\par}%
+        \fi}%
+}
+\makeatother
+\chapterstyle{gost}
+\setlength{\afterchapskip}{21pt} % Одна свободная строка между заголовком раздела и текстом
+\sethangfrom{\noindent #1} % Вторая и следующие строки заголовка начинаются от левого поля
 \setbeforesecskip{20pt} % Задаем отступ перед заголовком секции
 \setaftersecskip{20pt} % Ставим такой же отступ после заголовка секции
-\setsecheadstyle{\raggedright\normalfont\bfseries} % Меняем стиль написания для заголовка секции: выравнивание по правому краю без переносов, нормальный размер, полужирный
+\setsecindent{\gostindent} % Заголовок подраздела начинается с абзацного отступа
+\setsecheadstyle{\headjustify\normalfont\bfseries} % Стиль заголовка подраздела: без переносов, нормальный размер, полужирный
 \setbeforesubsecskip{20pt} % Задаем отступ перед заголовком подсекции
 \setaftersubsecskip{20pt} % Ставим такой же отступ после заголовка подсекции
-\setsubsecheadstyle{\raggedright\normalfont\bfseries}  % Меняем стиль написания для заголовка подсекции: выравнивание по правому краю без переносов, нормальный размер, полужирный
+\setsubsecindent{\gostindent} % Заголовок пункта начинается с абзацного отступа
+\setsubsecheadstyle{\headjustify\normalfont} % Стиль заголовка пункта: полужирный шрифт по правилам только у разделов и подразделов
 
 %%% Задаем параметры оглавления %%%
 
@@ -37,7 +57,7 @@
 \renewcommand{\aftertoctitle}{\afterchaptertitle \vspace{-\cftbeforechapterskip}} % Делаем отступ между словом "Содержание" и первой строкой таким же, как у заголовков глав
 %\renewcommand*{\chapternumberline}[1]{} % Делаем так, чтобы номер главы не печатался - тут не надо
 \renewcommand*{\cftchapternumwidth}{1.5em} % Ставим подходящий по размеру разделитель между номером главы и самим заголовком
-\renewcommand*{\cftchapterfont}{\normalfont\MakeUppercase} % Названия глав обычным шрифтом заглавными буквами
+\renewcommand*{\cftchapterfont}{\normalfont} % Названия разделов обычным шрифтом (структурные элементы записываются в оглавление сразу прописными буквами)
 \renewcommand*{\cftchapterpagefont}{\normalfont} % Номера страниц обычным шрифтом
 \renewcommand*{\cftchapterdotsep}{\cftdotsep} % Делаем точки до номера страницы после названий глав
 \renewcommand*{\cftdotsep}{1} % Задаем расстояние между точками
@@ -80,25 +100,28 @@
 
 \usepackage{graphicx, caption, subcaption} % Подгружаем пакеты для работы с графикой и настройки подписей
 \graphicspath{{images/}} % Определяем папку с рисунками
-\captionsetup[figure]{font=small, width=\textwidth, name=Рисунок, justification=centering} % Задаем параметры подписей к рисункам: маленький шрифт (в данном случае 12pt), ширина равна ширине текста, полнотекстовая надпись "Рисунок", выравнивание по центру
+\DeclareCaptionFont{nohyph}{\nohyph\tolerance=9999\emergencystretch=3em} % Переносы слов в названиях рисунков и таблиц не допускаются
+\DeclareCaptionFont{onespace}{\linespread{1}\selectfont} % Название из нескольких строк -- через один межстрочный интервал
+\captionsetup[figure]{font={small,onespace,nohyph}, width=\textwidth, name=Рисунок, justification=centering} % Задаем параметры подписей к рисункам: маленький шрифт (в данном случае 12pt), ширина равна ширине текста, полнотекстовая надпись "Рисунок", выравнивание по центру
 \captionsetup[subfigure]{font=small} % Индексы подрисунков а), б) и так далее тоже шрифтом 12pt (по умолчанию делает еще меньше)
-\captionsetup[table]{position=top,singlelinecheck=false,font=small,width=\textwidth,justification=justified} % Задаем параметры подписей к таблицам: запрещаем переносы, маленький шрифт (в данном случае 12pt), ширина равна ширине текста, выравнивание по ширине
+\captionsetup[table]{position=top,singlelinecheck=false,font={small,onespace,nohyph},width=\textwidth,justification=raggedright} % Задаем параметры подписей к таблицам: запрещаем переносы, маленький шрифт (в данном случае 12pt), ширина равна ширине текста, выравнивание по левому краю
 \captiondelim{ --- } % Разделителем между номером рисунка/таблицы и текстом в подписи является длинное тире
 \setkeys{Gin}{width=\textwidth} % По умолчанию размер всех добавляемых рисунков будет подгоняться под ширину текста
 \renewcommand{\thesubfigure}{\asbuk{subfigure}} % Нумерация подрисунков строчными буквами кириллицы
 %\setlength{\abovecaptionskip}{0pt} % Отбивка над подписью - тут не меняем
 %\setlength{\belowcaptionskip}{0pt} % Отбивка под подписью - тут не меняем
+\usepackage{flafter} % Рисунок или таблица не может оказаться раньше места, где объявлен (то есть раньше первой ссылки)
+\renewcommand{\topfraction}{0.9}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8} % Рисунки и таблицы могут занимать большую часть страницы и поэтому стоят ближе к ссылкам
 \usepackage[section]{placeins} % Объекты типа float (рисунки/таблицы) не вылезают за границы секциии, в которой они объявлены
 
 %%% Задаем параметры ссылок и гиперссылок %%% 
 
 \usepackage{hyperref}                               % Подгружаем нужный пакет
+\urlstyle{same}                                      % Адреса сайтов печатаются основным шрифтом
 \hypersetup{
-    colorlinks=true,                                % Все ссылки и гиперссылки цветные
+    hidelinks,                                      % Ссылки работают, но печатаются чёрным цветом и без рамок
     linktoc=all,                                    % В оглавлении ссылки подключатся для всех отображаемых уровней
-    linktocpage=true,                               % Ссылка - только номер страницы, а не весь заголовок (так выглядит аккуратнее)
-    linkcolor=red,                                  % Цвет ссылок и гиперссылок - красный
-    citecolor=red                                   % Цвет цитировний - красный
+    linktocpage=true                                % Ссылка - только номер страницы, а не весь заголовок (так выглядит аккуратнее)
 }
 
 %%% Настраиваем отображение списков %%%
@@ -110,8 +133,9 @@
 \makeatother
 \renewcommand{\labelenumii}{\asbuk{enumii})}        % Кириллица для второго уровня нумерации
 \renewcommand{\labelenumiii}{\arabic{enumiii})}     % Арабские цифры для третьего уровня нумерации
-\setlist{noitemsep, leftmargin=*}                   % Убираем интервалы между пунками одного уровня в списке
-\setlist[1]{labelindent=\parindent}                 % Отступ у пунктов списка равен абзацному отступу
+\setlist{nosep, leftmargin=*}                       % Убираем интервалы между пунками списка, до и после него
+\setlist[1]{wide=\parindent}                        % Пункт начинается с абзацного отступа, следующие строки -- от левого поля
+\setlist[enumerate,1]{label=\arabic*)}              % Арабские цифры со скобкой (п. 6.4.6 ГОСТ 7.32-2017)
 \setlist[2]{leftmargin=\parindent}                  % Плюс еще один такой же отступ для следующего уровня
 \setlist[3]{leftmargin=\parindent}                  % И еще один для третьего уровня
 
@@ -138,6 +162,13 @@ minnames=3,                                         % До скольки сок
 doi=false,                                          % Не отображать ссылки на DOI
 isbn=false,                                         % Не показывать ISBN, ISSN, ISRN
 ]{biblatex}[2016/09/17]
+\defbibheading{gost}{\chapter*{Список использованных источников}\addcontentsline{toc}{chapter}{СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ}} % Заголовок списка и строка в содержании
+\defbibenvironment{bibliography}{% Записи печатаются с абзацного отступа, следующие строки -- от левого поля (п. 6.16 ГОСТ 7.32-2017)
+    \list{\printtext[labelnumberwidth]{\printfield{labelprefix}\printfield{labelnumber}}}{%
+        \setlength{\leftmargin}{0pt}\setlength{\labelsep}{0.5em}\setlength{\labelwidth}{\labelnumberwidth}%
+        \setlength{\itemindent}{\dimexpr\parindent+\labelwidth+\labelsep\relax}%
+        \setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\renewcommand*{\makelabel}[1]{##1\hss}}\sloppy}
+    {\endlist}{\item}
 \DeclareDelimFormat{bibinitdelim}{}                 % Убираем пробел между инициалами (Иванов И.И. вместо Иванов И. И.)
 \addbibresource{biba.bib}                           % Определяем файл с библиографией
 
@@ -171,6 +202,29 @@ isbn=false,                                         % Не показывать 
 \usepackage{amsmath}                                % Усовершенствование отображения математических выражений 
 \usepackage{amsfonts}                               % Для обозначений множеств чисел
 \usepackage{xcolor}                                 % Цвет для пометок
+\usepackage{etoolbox}                               % Нужен для настройки интервалов вокруг формул
+\newcommand{\formulaskips}{% Выше и ниже формулы -- не менее одной свободной строки (п. 6.8.1 ГОСТ 7.32-2017)
+    \setlength{\abovedisplayskip}{21pt plus 3pt}\setlength{\abovedisplayshortskip}{\abovedisplayskip}%
+    \setlength{\belowdisplayskip}{21pt plus 3pt}\setlength{\belowdisplayshortskip}{\belowdisplayskip}}
+\appto{\normalsize}{\formulaskips}
+\let\footnotesize\small                             % Наименьший размер шрифта в тексте -- 12 пт (сноски, подписи)
+
+%%% Пояснения к формулам: слово "где" с абзацного отступа, каждая величина с новой строки %%%
+
+\newlength{\wherewidth}
+\newenvironment{where}{%
+    \par\settowidth{\wherewidth}{где~}%
+    \def\item{\par\hspace*{\wherewidth}}% Вторая и следующие величины -- под первой
+    \def\firstitem{\par где~}%
+}{\par}
+
+%%% Таблицы с замкнутыми границами %%%
+
+\newcommand{\tablestyle}{\linespread{1}\selectfont\renewcommand{\arraystretch}{1.2}}
+\renewcommand{\cellgape}{\Gape[3pt]}                % Отступ от линий в многострочных ячейках
+\newcommand{\tablecontinued}[1]{\multicolumn{#1}{@{}l}{Продолжение таблицы~\thetable}\\} % Заголовок при переносе таблицы
+\newcommand{\tablenote}[1]{\par\vspace{4pt}{\raggedright\nohyph\hspace*{\gostindent}\small\linespread{1}\selectfont #1\par}} % Примечание под таблицей
+
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}         % Пометка о том, что нужно уточнить
 \usepackage{totcount}                               % Общее число рисунков, таблиц и источников для реферата
 \regtotcounter{figure}
@@ -185,10 +239,11 @@ isbn=false,                                         % Не показывать 
 \input{1_title}                                      % Титульный лист и список исполнителей
 
 \newpage % Переходим на новую страницу
-\OnehalfSpacing* % Задаем полуторный интервал текста (в титульнике одинарный, поэтому команда стоит после него)
+\OnehalfSpacing % Задаем полуторный интервал текста (в титульнике одинарный, поэтому команда стоит после него)
 
 \input{2_abstract}                                  % Реферат
 
+\clearpage                                          % Содержание начинается с новой страницы
 \tableofcontents*                                   % Автособираемое оглавление
 
 \input{2_terms}                                     % Термины, обозначения и сокращения
@@ -201,6 +256,6 @@ isbn=false,                                         % Не показывать 
 \input{8_chap6}                                     % 6 Сравнение метода реконструкции освещения с аналогами
 \input{9_conclusion}                                % Заключение
 
-\printbibliography[title=Список использованных источников] % Автособираемый список литературы
+\printbibliography[heading=gost] % Автособираемый список литературы
 
 \end{document}
